@@ -2,6 +2,14 @@
 
 taxowalk classifies free-form product descriptions into the [Shopify product taxonomy](https://github.com/Shopify/product-taxonomy). It incrementally traverses the taxonomy by prompting OpenAI's `gpt-5.6-luna` model with the candidate categories that exist at each level until a leaf node (or "none of these") is selected.
 
+The default backend is unchanged. To opt into the OpenAI Decisions API
+(`gpt-6-luna`), pass `--backend decisions` or set
+`TAXOWALK_BACKEND=decisions` for callers that invoke the CLI. It asks one
+fixed-choice question per visited node, retains the same stop option and
+token counters, and does not fall back to Chat Completions on an API error.
+Compare it against existing labelled examples before changing a production
+job or using it to generate benchmark reference labels.
+
 ## Features
 
 - Command-line interface with stdin/CLI input modes.

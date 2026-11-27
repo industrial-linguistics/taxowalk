@@ -36,6 +36,7 @@ func run() error {
 		apiKeyFlag   string
 		showPath     bool
 		baseURL      string
+		backend      string
 		dbPath       string
 		showVersion  bool
 		showLeafName bool
@@ -44,6 +45,11 @@ func run() error {
 
 	flag.BoolVar(&useStdin, "stdin", false, "read the product description from standard input")
 	flag.StringVar(&apiKeyFlag, "openai-key", "", "OpenAI API key (overrides defaults)")
+	defaultBackend := strings.TrimSpace(os.Getenv("TAXOWALK_BACKEND"))
+	if defaultBackend == "" {
+		defaultBackend = "chat"
+	}
+	flag.StringVar(&backend, "backend", defaultBackend, "OpenAI backend: chat or decisions (also TAXOWALK_BACKEND)")
 	flag.StringVar(&baseURL, "openai-base-url", "", "override the OpenAI API base URL")
 	flag.StringVar(&dbPath, "history-db", "", "SQLite database path to track token usage history")
 	flag.BoolVar(&debugEnabled, "debug", false, "enable verbose debug logging to standard error")
@@ -68,6 +74,9 @@ func run() error {
 
 	debugf("Arguments: %s", strings.Join(os.Args[1:], " "))
 
+	if backend != "chat" && backend != "decisions" {
+		return fmt.Errorf("unknown backend %q; use chat or decisions", backend)
+	}
 	description, err := loadDescription(useStdin, flag.Args())
 	if err != nil {
 		return err
@@ -101,11 +110,16 @@ func run() error {
 		opts = append(opts, llm.WithBaseURL(baseURL))
 		debugf("Using custom OpenAI base URL: %s", baseURL)
 	}
-	model, err := llm.NewOpenAIModel(apiKey, opts...)
+	var model llm.Model
+	if backend == "decisions" {
+		model, err = llm.NewDecisionsModel(apiKey, opts...)
+	} else {
+		model, err = llm.NewOpenAIModel(apiKey, opts...)
+	}
 	if err != nil {
 		return err
 	}
-	debugf("Initialised OpenAI model")
+	debugf("Initialised OpenAI backend %s", backend)
 
 	clf, err := classifier.New(model, tax)
 	if err != nil {
