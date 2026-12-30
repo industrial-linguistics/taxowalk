@@ -19,13 +19,7 @@ cp "$ROOT_DIR/dist/deb/taxowalk_${VERSION}_amd64.deb" "$APT_ROOT/pool/main/t/tax
 pushd "$APT_ROOT" >/dev/null
 apt-ftparchive packages pool/ > dists/stable/main/binary-amd64/Packages
 gzip -fk dists/stable/main/binary-amd64/Packages
-apt-ftparchive \
-    -o APT::FTPArchive::Release::Suite="stable" \
-    -o APT::FTPArchive::Release::Codename="stable" \
-    -o APT::FTPArchive::Release::Components="main" \
-    -o APT::FTPArchive::Release::Architectures="amd64" \
-    -o APT::FTPArchive::Release::Description="taxowalk apt repository" \
-    release dists/stable > dists/stable/Release
+"$ROOT_DIR/scripts/generate_apt_release.sh" "$APT_ROOT"
 popd >/dev/null
 
 if [[ -z "${DEPLOYMENT_SSH_KEY:-}" ]]; then
